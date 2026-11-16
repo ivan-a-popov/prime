@@ -12,15 +12,25 @@ jobs:
     steps:
       - name: Run deploy script on server
         uses: appleboy/ssh-action@v1.2.2
+        env:
+          DIR_BASE: ${{ secrets.DIR_BASE }}
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: DIR_BASE
           # Sync the repo first (self-heals the ancient clone and refreshes
           # deploy.sh itself), then run the deploy script from the repo.
+          # DIR_BASE is the parent of this checkout. The repo name stays here.
           script: |
-            set -e
-            cd /home/ipopov/scripts/prime
+            set -euo pipefail
+            dir_base=$(printf '%s' "$DIR_BASE" | tr -d '[:space:]')
+            dir_base=${dir_base%/}
+            if [ -z "${dir_base}" ]; then
+              echo "Add the DIR_BASE secret (the directory that contains this checkout)." >&2
+              exit 1
+            fi
+            cd "${dir_base}/prime"
             git fetch --prune origin
             git checkout -B main origin/main
             git reset --hard origin/main
