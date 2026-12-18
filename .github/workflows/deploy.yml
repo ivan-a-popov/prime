@@ -49,9 +49,24 @@ jobs:
             -o StrictHostKeyChecking=accept-new
           )
           target="${SSH_USER}@${SSH_HOST}"
-            root="${dir_base}/prime-bot"
-            cd "$root"
-            git fetch --prune origin
-            git checkout -B main origin/main
-            git reset --hard origin/main
-            bash deploy.sh
+          scp "${opts[@]}" prime-bot.tgz "${target}:/tmp/prime-bot.tgz"
+          ssh "${opts[@]}" "$target" "DIR_BASE=$(printf '%q' "$dir_base") bash -s" << 'EOF'
+            set -euo pipefail
+            ROOT="${DIR_BASE}/prime-bot"
+            PARENT="$(dirname "$ROOT")"
+            stage="$(mktemp -d "$PARENT/prime-bot.stage.XXXX")"
+            tar -xzf /tmp/prime-bot.tgz -C "$stage"
+            rm -f /tmp/prime-bot.tgz
+            if [[ -d "$ROOT" ]]; then
+              for keep in .env .venv data; do
+                if [[ -e "$ROOT/$keep" ]]; then
+                  rm -rf "$stage/$keep"
+                  mv "$ROOT/$keep" "$stage/$keep"
+                fi
+              done
+              rm -rf "$ROOT"
+            fi
+            mv "$stage" "$ROOT"
+            chmod 755 "$ROOT/deploy.sh"
+            "$ROOT/deploy.sh"
+          EOF
