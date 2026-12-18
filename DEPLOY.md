@@ -5,11 +5,11 @@ The bot deploys automatically on every push to `main` via GitHub Actions (`.gith
 
 ## One-time server setup
 
-1. Fresh clone into `/home/ipopov/prime` as the `ipopov` user, not root (old
+1. Fresh clone into `/home/ipopov/scripts/prime-bot` as the `ipopov` user, not root (old
    clones predate the history rewrite and cannot be reused). If cloned as root:
-   `sudo chown -R ipopov:ipopov /home/ipopov/prime`
+   `sudo chown -R ipopov:ipopov /home/ipopov/scripts/prime-bot`
 
-2. Create `/home/ipopov/scripts/prime/.env` with the bot credentials:
+2. Create `/home/ipopov/scripts/prime-bot/.env` with the bot credentials:
 
    ```
    BOT_TOKEN=<token from @BotFather>

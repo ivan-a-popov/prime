@@ -4,9 +4,8 @@
 # runs, so deploy.sh always executes in its freshest version.
 set -Eeuo pipefail
 
-# Checkout is ${BASE_DIR}/${APP_NAME}. The unit file keeps the -bot suffix.
-APP_NAME=prime
-SERVICE=prime-bot.service
+# Checkout is ${BASE_DIR}/${APP_NAME}; the unit is ${APP_NAME}.service.
+APP_NAME=prime-bot
 
 _checkout="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BASE_DIR="${BASE_DIR:-${DIR_BASE:-$(dirname "${_checkout}")}}"
@@ -16,6 +15,8 @@ if [[ "${APP_DIR}" != "${_checkout}" ]]; then
   echo "Checkout is ${_checkout}, expected ${APP_DIR} (BASE_DIR/APP_NAME)" >&2
   exit 1
 fi
+
+SERVICE="${APP_NAME}.service"
 
 as_root() {
   if [[ "$(id -u)" -eq 0 ]]; then
