@@ -29,5 +29,11 @@ if [[ ! -x .venv/bin/python3 ]]; then
 fi
 .venv/bin/python3 -m pip install -q -r requirements.txt
 
-sudo systemctl restart prime-bot.service
+as_root install -m 644 prime-bot.service /etc/systemd/system/prime-bot.service
+as_root systemctl daemon-reload
+as_root systemctl enable prime-bot.service
+as_root systemctl restart prime-bot.service
+sleep 2
+as_root systemctl --no-pager --lines=40 status prime-bot.service || true
+as_root systemctl is-active --quiet ip-bot.service
 echo "Deployed: $(git rev-parse --short HEAD)"
