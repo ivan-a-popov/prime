@@ -30,15 +30,7 @@ jobs:
               echo "Add the DIR_BASE secret (the directory that contains this checkout)." >&2
               exit 1
             fi
-            old="${dir_base}/prime"
             root="${dir_base}/prime-bot"
-            if [[ -d "$old" && -d "$root" ]]; then
-              echo "Both $old and $root exist. Remove $old after confirming $root is the checkout." >&2
-              exit 1
-            fi
-            if [[ -d "$old" ]]; then
-              mv "$old" "$root"
-            fi
             cd "$root"
             git fetch --prune origin
             git checkout -B main origin/main
