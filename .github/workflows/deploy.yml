@@ -6,30 +6,49 @@ on:
       - main
   workflow_dispatch:
 
+# SSH_HOST, SSH_USER, SSH_PRIVATE_KEY, and DIR_BASE.
+# DIR_BASE is the parent of this checkout. The repo name stays in this file.
+# .env stays on the server. This workflow does not send it.
+concurrency:
+  group: prime-bot-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Run deploy script on server
-        uses: appleboy/ssh-action@v1.2.2
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Pack
+        run: |
+          tar --exclude-vcs -czf "$RUNNER_TEMP/prime-bot.tgz" -C "$GITHUB_WORKSPACE" .
+          cp "$RUNNER_TEMP/prime-bot.tgz" "$GITHUB_WORKSPACE/prime-bot.tgz"
+
+      - name: Upload and install
         env:
           DIR_BASE: ${{ secrets.DIR_BASE }}
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          envs: DIR_BASE
-          # Sync the repo first (self-heals the ancient clone and refreshes
-          # deploy.sh itself), then run the deploy script from the repo.
-          # DIR_BASE is the parent of this checkout. The repo name stays here.
-          script: |
-            set -euo pipefail
-            dir_base=$(printf '%s' "$DIR_BASE" | tr -d '[:space:]')
-            dir_base=${dir_base%/}
-            if [ -z "${dir_base}" ]; then
-              echo "Add the DIR_BASE secret (the directory that contains this checkout)." >&2
-              exit 1
-            fi
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          dir_base=$(printf '%s' "$DIR_BASE" | tr -d '[:space:]')
+          dir_base=${dir_base%/}
+          if [ -z "${dir_base}" ]; then
+            echo "Add the DIR_BASE secret (the directory that contains this checkout)." >&2
+            exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keygen -lf ~/.ssh/deploy_key
+          opts=(
+            -i "$HOME/.ssh/deploy_key"
+            -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=accept-new
+          )
+          target="${SSH_USER}@${SSH_HOST}"
             root="${dir_base}/prime-bot"
             cd "$root"
             git fetch --prune origin

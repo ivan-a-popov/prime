@@ -5,7 +5,7 @@
 set -Eeuo pipefail
 
 # Checkout is ${BASE_DIR}/${APP_NAME}; the unit is ${APP_NAME}.service.
-APP_NAME=prime-bot
+APP_NAME="prime-bot"
 
 _checkout="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BASE_DIR="${BASE_DIR:-${DIR_BASE:-$(dirname "${_checkout}")}}"
