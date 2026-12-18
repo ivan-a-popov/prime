@@ -4,6 +4,19 @@
 # runs, so deploy.sh always executes in its freshest version.
 set -Eeuo pipefail
 
+# Checkout is ${BASE_DIR}/${APP_NAME}. The unit file keeps the -bot suffix.
+APP_NAME=prime
+SERVICE=prime-bot.service
+
+_checkout="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BASE_DIR="${BASE_DIR:-${DIR_BASE:-$(dirname "${_checkout}")}}"
+BASE_DIR="${BASE_DIR%/}"
+APP_DIR="${BASE_DIR}/${APP_NAME}"
+if [[ "${APP_DIR}" != "${_checkout}" ]]; then
+  echo "Checkout is ${_checkout}, expected ${APP_DIR} (BASE_DIR/APP_NAME)" >&2
+  exit 1
+fi
+
 as_root() {
   if [[ "$(id -u)" -eq 0 ]]; then
     "$@"
@@ -12,7 +25,7 @@ as_root() {
   fi
 }
 
-cd "$(dirname "$0")"
+cd "${APP_DIR}"
 
 # Secrets live only on the server, outside git.
 if [[ ! -s .env ]]; then
@@ -29,11 +42,11 @@ if [[ ! -x .venv/bin/python3 ]]; then
 fi
 .venv/bin/python3 -m pip install -q -r requirements.txt
 
-as_root install -m 644 prime-bot.service /etc/systemd/system/prime-bot.service
+as_root install -m 644 "${SERVICE}" "/etc/systemd/system/${SERVICE}"
 as_root systemctl daemon-reload
-as_root systemctl enable prime-bot.service
-as_root systemctl restart prime-bot.service
+as_root systemctl enable "${SERVICE}"
+as_root systemctl restart "${SERVICE}"
 sleep 2
-as_root systemctl --no-pager --lines=40 status prime-bot.service || true
-as_root systemctl is-active --quiet ip-bot.service
+as_root systemctl --no-pager --lines=40 status "${SERVICE}" || true
+as_root systemctl is-active --quiet "${SERVICE}"
 echo "Deployed: $(git rev-parse --short HEAD)"
